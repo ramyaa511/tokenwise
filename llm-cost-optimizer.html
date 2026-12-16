@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<!-- saved from url=(0022)http://localhost:5173/ -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <script type="module">import { injectIntoGlobalHook } from "/@react-refresh";
+injectIntoGlobalHook(window);
+window.$RefreshReg$ = () => {};
+window.$RefreshSig$ = () => (type) => type;</script>
+
+    <script type="module" src="./llm-cost-optimizer_files/client"></script>
+
+    
+    <link rel="icon" type="image/svg+xml" href="http://localhost:5173/favicon.svg">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>llm-cost-optimizer</title>
+  <style type="text/css" data-vite-dev-id="C:/Users/CC3-SYS NO-18/llm-cost-optimizer/src/index.css">:root {
+  --text: #6b6375;
+  --text-h: #08060d;
+  --bg: #fff;
+  --border: #e5e4e7;
+  --code-bg: #f4f3ec;
+  --accent: #aa3bff;
+  --accent-bg: rgba(170, 59, 255, 0.1);
+  --accent-border: rgba(170, 59, 255, 0.5);
+  --social-bg: rgba(244, 243, 236, 0.5);
+  --shadow:
+    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+
+  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+
+  font: 18px/145% var(--sans);
+  letter-spacing: 0.18px;
+  color-scheme: light dark;
+  color: var(--text);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  @media (max-width: 1024px) {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #9ca3af;
+    --text-h: #f3f4f6;
+    --bg: #16171d;
+    --border: #2e303a;
+    --code-bg: #1f2028;
+    --accent: #c084fc;
+    --accent-bg: rgba(192, 132, 252, 0.15);
+    --accent-border: rgba(192, 132, 252, 0.5);
+    --social-bg: rgba(47, 48, 58, 0.5);
+    --shadow:
+      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+  }
+
+  #social .button-icon {
+    filter: invert(1) brightness(2);
+  }
+}
+
+#root {
+  width: 1126px;
+  max-width: 100%;
+  margin: 0 auto;
+  text-align: center;
+  border-inline: 1px solid var(--border);
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2 {
+  font-family: var(--heading);
+  font-weight: 500;
+  color: var(--text-h);
+}
+
+h1 {
+  font-size: 56px;
+  letter-spacing: -1.68px;
+  margin: 32px 0;
+  @media (max-width: 1024px) {
+    font-size: 36px;
+    margin: 20px 0;
+  }
+}
+h2 {
+  font-size: 24px;
+  line-height: 118%;
+  letter-spacing: -0.24px;
+  margin: 0 0 8px;
+  @media (max-width: 1024px) {
+    font-size: 20px;
+  }
+}
+p {
+  margin: 0;
+}
+
+code,
+.counter {
+  font-family: var(--mono);
+  display: inline-flex;
+  border-radius: 4px;
+  color: var(--text-h);
+}
+
+code {
+  font-size: 15px;
+  line-height: 135%;
+  padding: 4px 8px;
+  background: var(--code-bg);
+}
+
+
+
+
+.results {
+  margin-top: 35px;
+  padding: 25px;
+  background: #f0f8f1;
+  border-radius: 14px;
+}
+
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.result-card {
+  background: white;
+  padding: 18px;
+  border-radius: 10px;
+  border: 1px solid #dcebdc;
+}
+
+.result-card span {
+  color: #555;
+  font-size: 14px;
+}
+
+.result-card h2 {
+  color: #16803c;
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+</style><style type="text/css" data-vite-dev-id="C:/Users/CC3-SYS NO-18/llm-cost-optimizer/src/App.css">
+import { useState } from 'react'
+import './App.css'
+
+type Workload = {
+  id: number
+  provider: string
+  model: string
+  requests: number
+  inputTokens: number
+  outputTokens: number
+  task: string
+  quality: string
+  cache: number
+  batch: number
+}
+
+const models: Record<string, string[]> = {
+  OpenAI: ['GPT-5.2', 'GPT-5 mini', 'GPT-5 nano'],
+  Anthropic: ['Claude Opus 4.5', 'Claude Sonnet 4.5', 'Claude Haiku 4.5'],
+  Google: ['Gemini 3 Pro', 'Gemini 2.5 Flash', 'Gemini 2.5 Flash-Lite'],
+  Mistral: ['Mistral Large', 'Mistral Medium', 'Mistral Small'],
+  DeepSeek: ['DeepSeek V3', 'DeepSeek Chat', 'DeepSeek Reasoner'],
+  Groq: ['Llama 4 Maverick', 'Llama 3.3 70B', 'Llama 3.1 8B']
+}
+
+function App() {
+  const [workloads, setWorkloads] = useState<Workload[]>([
+    {
+      id: 1,
+      provider: 'OpenAI',
+      model: 'GPT-5.2',
+      requests: 100000,
+      inputTokens: 1000,
+      outputTokens: 500,
+      task: 'Chat',
+      quality: 'Good enough is fine',
+      cache: 0,
+      batch: 0
+    }
+  ])
+
+  const update = (id: number, field: keyof Workload, value: string | number) => {
+    setWorkloads(old =>
+      old.map(item =>
+        item.id === id ? { ...item, [field]: value } : item
+      )
+    )
+  }
+
+  const addWorkload = () => {
+    setWorkloads(old => [
+      ...old,
+      {
+        id: Date.now(),
+        provider: 'OpenAI',
+        model: 'GPT-5.2',
+        requests: 100000,
+        inputTokens: 1000,
+        outputTokens: 500,
+        task: 'Chat',
+        quality: 'Good enough is fine',
+        cache: 0,
+        batch: 0
+      }
+    ])
+  }
+
+  return (
+    <div className="app">
+      <nav className="navbar">
+        <h2>⚡ TokenWise</h2>
+        <span>LLM Cost Optimizer</span>
+      </nav>
+
+      <section className="hero">
+        <h1>Reduce Your AI API Costs.</h1>
+        <p>Find smarter models. Optimize your AI usage. Save money.</p>
+      </section>
+
+      <main className="calculator">
+        <h2>Describe Your AI Workload</h2>
+        <p>Add the AI models your business currently uses.</p>
+
+        {workloads.map((item, index) => (
+          <div className="workload" key={item.id}>
+            <h3>Workload {index + 1}</h3>
+
+            <label>AI Provider</label>
+            <select
+              value={item.provider}
+              onChange={e => {
+                update(item.id, 'provider', e.target.value)
+                update(item.id, 'model', models[e.target.value][0])
+              }}
+            >
+              {Object.keys(models).map(provider => (
+                <option key={provider}>{provider}</option>
+              ))}
+            </select>
+
+            <label>Current Model</label>
+            <select
+              value={item.model}
+              onChange={e => update(item.id, 'model', e.target.value)}
+            >
+              {models[item.provider].map(model => (
+                <option key={model}>{model}</option>
+              ))}
+            </select>
+
+            <label>Monthly Requests</label>
+            <input type="number" min="0" value={item.requests}
+              onChange={e => update(item.id, 'requests', Number(e.target.value))} />
+
+            <label>Average Input Tokens</label>
+            <input type="number" min="0" value={item.inputTokens}
+              onChange={e => update(item.id, 'inputTokens', Number(e.target.value))} />
+
+            <label>Average Output Tokens</label>
+            <input type="number" min="0" value={item.outputTokens}
+              onChange={e => update(item.id, 'outputTokens', Number(e.target.value))} />
+
+            <label>Task Type</label>
+            <select value={item.task}
+              onChange={e => update(item.id, 'task', e.target.value)}>
+              <option>Chat</option>
+              <option>Classification / Extraction</option>
+              <option>Summarisation</option>
+              <option>Code Generation</option>
+              <option>RAG / Q&A</option>
+              <option>Agentic / Multi-step</option>
+            </select>
+
+            <label>Quality Requirement</label>
+            <select value={item.quality}
+              onChange={e => update(item.id, 'quality', e.target.value)}>
+              <option>Must stay frontier</option>
+              <option>Good enough is fine</option>
+              <option>Cheapest that works</option>
+            </select>
+
+            <label>Repeated Input Prefix (%)</label>
+            <input type="number" min="0" max="100"
+              value={item.cache}
+              onChange={e => update(item.id, 'cache', Math.min(100, Number(e.target.value)))} />
+
+            <label>Requests that can wait 24 hours (%)</label>
+            <input type="number" min="0" max="100"
+              value={item.batch}
+              onChange={e => update(item.id, 'batch', Math.min(100, Number(e.target.value)))} />
+
+            {workloads.length > 1 && (
+              <button className="remove-button"
+                onClick={() => setWorkloads(old => old.filter(w => w.id !== item.id))}>
+                Remove Workload
+              </button>
+            )}
+          </div>
+        ))}
+
+        <button className="add-button" onClick={addWorkload}>
+          + Add Another Workload
+        </button>
+
+        <p className="note">
+          Your workload details are editable. Cost calculations will be
+          added using verified model pricing.
+        </p>
+      </main>
+
+      <footer>© 2026 TokenWise | Smarter AI. Lower Costs.</footer>
+    </div>
+  )
+}
+
+export default App
+
+
+.workload {
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+  padding: 22px;
+  margin-top: 25px;
+  background: #f8fbff;
+}
+
+.workload h3 {
+  color: #2563eb;
+  margin-bottom: 15px;
+}
+
+.calculator select {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: white;
+  font-size: 15px;
+}
+
+.add-button,
+.remove-button {
+  padding: 13px 20px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-top: 20px;
+  font-weight: bold;
+}
+
+.add-button {
+  background: #2563eb;
+  color: white;
+}
+
+.remove-button {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.note {
+  margin-top: 20px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.savings-breakdown {
+  margin-top: 25px;
+  padding: 20px;
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #dcebdc;
+}
+
+.saving-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.saving-row strong {
+  color: #16803c;
+}
+
+.ai-intake {
+  background: #f0f8f1;
+  padding: 22px;
+  border-radius: 14px;
+  margin: 25px 0;
+}
+
+.ai-intake textarea {
+  width: 100%;
+  padding: 14px;
+  margin: 12px 0;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.savings-chart {
+  background: white;
+  padding: 24px;
+  margin-top: 25px;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+
+.savings-chart h3 {
+  margin-bottom: 8px;
+}
+
+.savings-chart p {
+  color: #666;
+  margin-bottom: 22px;
+}
+
+.chart-item {
+  margin-bottom: 20px;
+}
+
+.chart-item span {
+  display: inline-block;
+  margin-bottom: 8px;
+}
+
+.chart-item strong {
+  float: right;
+}
+
+.chart-track {
+  width: 100%;
+  height: 12px;
+  background: #e5e7eb;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.
+.savings-chart {
+  background: white;
+  padding: 24px;
+  margin-top: 25px;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+
+.savings-chart h3 {
+  margin-bottom: 8px;
+}
+
+.savings-chart p {
+  color: #666;
+  margin-bottom: 22px;
+}
+
+.chart-item {
+  margin-bottom: 20px;
+}
+
+.chart-item span {
+  display: inline-block;
+  margin-bottom: 8px;
+}
+
+.chart-item strong {
+  float: right;
+}
+
+.chart-track {
+  width: 100%;
+  height: 12px;
+  background: #e5e7eb;
+  border-radius: 20px;
+  overflow: hidden;
+}
+.savings-chart {
+  background: white;
+  padding: 24px;
+  margin-top: 25px;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+
+.savings-chart h3 {
+  margin-bottom: 8px;
+}
+
+.savings-chart p {
+  color: #666;
+  margin-bottom: 22px;
+}
+
+.chart-item {
+  margin-bottom: 20px;
+}
+
+.chart-item span {
+  display: inline-block;
+  margin-bottom: 8px;
+}
+
+.chart-item strong {
+  float: right;
+}
+
+.chart-track {
+  width: 100%;
+  height: 12px;
+  background: #e5e7eb;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.chart-fill {
+  height: 100%;
+  background: #16a34a;
+  border-radius: 20px;
+  transition: width 0.4s ease;
+}
+
+
+.lead-section {
+  margin-top: 35px;
+  padding: 25px;
+}
+
+.lead-form {
+  max-width: 550px;
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lead-form label {
+  font-weight: 600;
+  margin-top: 8px;
+}
+
+.lead-form input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+.lead-form input:focus {
+  outline: 2px solid #16a34a;
+  border-color: #16a34a;
+}
+</style></head>
+  <body>
+    <div id="root"><div class="app"><nav class="navbar"><h2>⚡ TokenWise</h2><span>LLM Cost Optimizer</span></nav><section class="hero"><h1>Reduce Your AI API Costs.</h1><p>Find smarter models. Optimize your AI usage. Save money.</p></section><main class="calculator"><h2>Describe Your AI Workload</h2><p>Add the AI models your business currently uses.</p><div class="ai-intake"><h3>Describe your workload in plain English</h3><textarea placeholder="Example: We make 100,000 customer support requests per month using GPT-5.2, with 1,000 input tokens and 500 output tokens." rows="4"></textarea><button class="add-button">Analyze My Workload</button></div><div class="workload"><h3>Workload 1</h3><label>AI Provider</label><select><option>OpenAI</option><option>Anthropic</option><option>Google</option><option>Mistral</option><option>DeepSeek</option><option>Groq</option></select><label>Current Model</label><select><option>GPT-5.2</option><option>GPT-5 mini</option><option>GPT-5 nano</option></select><label>Monthly Requests</label><input min="0" type="number" value="100000"><label>Average Input Tokens</label><input min="0" type="number" value="1000"><label>Average Output Tokens</label><input min="0" type="number" value="500"><label>Task Type</label><select><option>Chat</option><option>Classification / Extraction</option><option>Summarization</option><option>Code Generation</option><option>RAG / Q&amp;A</option><option>Agentic / Multi-step</option></select><label>Quality Requirement</label><select><option>Must stay frontier</option><option>Good enough is fine</option><option>Cheapest that works</option></select><label>Repeated Input Prefix (%)</label><input min="0" max="100" type="number" value="50"><label>Requests that can wait 24 hours (%)</label><input min="0" max="100" type="number" value="50"></div><button class="add-button">+ Add Another Workload</button><section class="results"><h2>Smart Model Recommendations</h2><p>Cost-based suggestions for your workloads.</p><div class="result-card"><h3>Workload 1</h3><p>Current model: GPT-5.2</p><h3>Suggested model: Claude Haiku 4.5</h3><p>Estimated monthly cost: $350.00. Potential saving: $525.00. Test quality before switching.</p></div></section><section class="results"><h2>Your Cost Analysis</h2><p>Estimated monthly API costs in USD</p><div class="result-grid"><div class="result-card"><span>Current monthly cost</span><h2>$875.00</h2></div><div class="result-card"><span>Optimized monthly cost</span><h2>$597.19</h2></div><div class="result-card"><span>Estimated monthly savings</span><h2>$277.81</h2></div><div class="result-card"><span>Estimated annual savings</span><h2>$3,333.75</h2></div></div><div class="savings-breakdown"><h3>Where Your Savings Come From</h3><div class="saving-row"><span>Prompt Caching</span><strong>$78.75</strong></div><div class="savings-chart"><h3>Optimization Savings Chart</h3><p>Estimated monthly savings by optimization method</p><div class="chart-item"><span>Prompt Caching</span><strong>$78.75</strong><div class="chart-track"><div class="chart-fill" style="width: 39.5604%;"></div></div></div><div class="chart-item"><span>Batch Processing</span><strong>$199.06</strong><div class="chart-track"><div class="chart-fill" style="width: 100%;"></div></div></div><div class="chart-item"><span>Model Optimization</span><strong>$0.00</strong><div class="chart-track"><div class="chart-fill" style="width: 0%;"></div></div></div></div><div class="saving-row"><span>Batch Processing</span><strong>$199.06</strong></div></div><p class="note">Estimates assume the repeated input prefix qualifies for provider prompt caching. Batch savings are currently modelled only for GPT-5.2. Actual bills may vary.</p></section></main><section class="results lead-section"><h2>Get Your AI Cost Savings Report</h2><p>Leave your details to receive updates about AI cost optimization.</p><div class="lead-form"><label>Your Name</label><input placeholder="Enter your name" type="text" value=""><label>Email Address</label><input placeholder="Enter your email" type="email" value=""><label>Company Name</label><input placeholder="Enter company name" type="text" value=""><label>Monthly AI Spending (USD)</label><input min="0" placeholder="Example: 500" type="number" value=""><button class="add-button">Submit Details</button></div></section><footer>© 2026 TokenWise | Smarter AI. Lower Costs.</footer></div></div>
+    <script type="module" src="./llm-cost-optimizer_files/main.tsx"></script>
+  
+
+</body></html>
